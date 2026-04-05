@@ -4,7 +4,7 @@ import re
 from sklearn.feature_extraction.text import TfidfVectorizer
 
 # Load the IMDB dataset from the CSV file
-df = pd.read_csv('IMDB Dataset.csv')
+df = pd.read_csv('IMDB Dataset.csv', encoding='latin-1')
 
 # Split the data into Training set (80%) and Test set (20%)
 # Note: We split it only once as required by the assignment
