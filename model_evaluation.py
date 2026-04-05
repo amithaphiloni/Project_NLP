@@ -25,6 +25,12 @@ def run_experiment_pipeline():
     print("\n[+] Training completed! Best parameters found:")
     print(grid_search.best_params_)
 
+    print("\n[+] BONUS: Generating Experiment Results Table...")
+    results_df = pd.DataFrame(grid_search.cv_results_)
+    display_columns = ['param_C', 'param_solver', 'mean_test_score', 'rank_test_score']
+    clean_results = results_df[display_columns].sort_values(by='rank_test_score')
+    print(clean_results.to_string(index=False))
+
     print("\n4. Testing the best model on Test data...")
     best_model = grid_search.best_estimator_
     y_pred = best_model.predict(X_test)
