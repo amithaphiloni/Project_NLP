@@ -44,35 +44,35 @@ for i in range(2):
     print(f"Original: {train_data['review'].iloc[i]}")
     print(f"Cleaned:  {train_data['clean_text'].iloc[i]}")
 
-    # Bonus: Feature Engineering - Length of the review
-    # We count how many words are in each clean review
-    train_data['review_len'] = train_data['clean_text'].apply(lambda x: len(x.split()))
-    test_data['clean_text_len'] = test_data['review'].apply(lambda x: len(x.split()))
+# Bonus: Feature Engineering - Length of the review
+# We count how many words are in each clean review
+train_data['review_len'] = train_data['clean_text'].apply(lambda x: len(x.split()))
+test_data['clean_text_len'] = test_data['review'].apply(lambda x: len(x.split()))
 
-    print(f"Average review length in train: {train_data['review_len'].mean():.2f} words")
+print(f"Average review length in train: {train_data['review_len'].mean():.2f} words")
 
 
 
-    #Initialize the TF-IDF Vectorizer
-    #We limit to the top 5000 most frequent words so the computer runs it faster
-    vectorizer = TfidfVectorizer(max_features=5000)
+#Initialize the TF-IDF Vectorizer
+#We limit to the top 5000 most frequent words so the computer runs it faster
+vectorizer = TfidfVectorizer(max_features=5000)
 
-    print("\nConverting clean text to a mathematical matrix (TF-IDF)...")
+print("\nConverting clean text to a mathematical matrix (TF-IDF)...")
 
-    # Learn the vocabulary from the training set and transform it into a matrix
-    # IMPORTANT: We use fit_transform() ONLY on the training data
-    X_train = vectorizer.fit_transform(train_data['clean_text'])
+# Learn the vocabulary from the training set and transform it into a matrix
+# IMPORTANT: We use fit_transform() ONLY on the training data
+X_train = vectorizer.fit_transform(train_data['clean_text'])
 
-    # Transform the test set based on the vocabulary we already learned
-    # IMPORTANT: We use transform() (without fit) on the test data
-    X_test = vectorizer.transform(test_data['clean_text'])
+# Transform the test set based on the vocabulary we already learned
+# IMPORTANT: We use transform() (without fit) on the test data
+X_test = vectorizer.transform(test_data['clean_text'])
 
-    # Save the true answers (labels) in separate variables
-    # 'sentiment' is the column that says "positive" or "negative"
-    y_train = train_data['sentiment']
-    y_test = test_data['sentiment']
+# Save the true answers (labels) in separate variables
+# 'sentiment' is the column that says "positive" or "negative"
+y_train = train_data['sentiment']
+y_test = test_data['sentiment']
 
-    # Print the shape of our new matrices to verify it worked
-    print(f"Training matrix shape: {X_train.shape}")
-    print(f"Test matrix shape: {X_test.shape}")
-    print("Feature Engineering is COMPLETE!")
+# Print the shape of our new matrices to verify it worked
+print(f"Training matrix shape: {X_train.shape}")
+print(f"Test matrix shape: {X_test.shape}")
+print("Feature Engineering is COMPLETE!")
