@@ -3,6 +3,8 @@ from sklearn.datasets import make_classification
 from sklearn.model_selection import train_test_split, GridSearchCV
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, classification_report
+import shap
+import matplotlib.pyplot as plt
 
 
 def run_experiment_pipeline():
@@ -41,6 +43,14 @@ def run_experiment_pipeline():
     print(f"F1-Macro Score: {f1:.3f}")
     print("\nFull Classification Report:")
     print(classification_report(y_test, y_pred))
+
+    print("\n[+] BONUS: Generating SHAP Explainability Plot...")
+    explainer = shap.Explainer(best_model, X_train)
+    shap_values = explainer(X_test)
+
+    shap.summary_plot(shap_values, X_test, show=False)
+    plt.tight_layout()
+    plt.show()
 
 
 if __name__ == "__main__":
