@@ -1,49 +1,50 @@
 import pandas as pd
-from sklearn.datasets import make_classification
-from sklearn.model_selection import train_test_split, GridSearchCV
-from sklearn.linear_model import LogisticRegression
-from sklearn.metrics import f1_score, classification_report
-import shap
+import numpy as np
 import matplotlib.pyplot as plt
-from imblearn.over_sampling import SMOTE
+from sklearn.model_selection import GridSearchCV
+from sklearn.metrics import f1_score, classification_report
+from sklearn.base import BaseEstimator, ClassifierMixin
+from model import NaiveBayesClassifier
 
 
-def run_experiment_pipeline():
-    print("1. Loading imbalanced data...")
-    X, y = make_classification(n_samples=1000, n_features=20, weights=[0.9, 0.1], random_state=42)
-    X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
-    print(f"Original training targets shape: {pd.Series(y_train).value_counts().to_dict()}")
-    print("\n[+] BONUS: Applying SMOTE to balance the training data...")
-   # SMOTE create synthetic versions of the minority class until the training set is perfectly balanced (50/50)
-    smote = SMOTE(random_state=42)
-    X_train_smote, y_train_smote = smote.fit_resample(X_train, y_train)
-    print(f"Balanced training targets shape: {pd.Series(y_train_smote).value_counts().to_dict()}")
+class CustomNBWrapper(BaseEstimator, ClassifierMixin):
+    def __init__(self, alpha=1.0):
+        self.alpha = alpha
+        self.model = None
 
-    print("\n2. Defining temporary model...")
-    model = LogisticRegression(max_iter=1000)
+    def fit(self, X, y):
+        self.model = NaiveBayesClassifier(alpha=self.alpha)
+        self.model.train(X, y)
+        self.classes_ = np.unique(y)
+        return self
 
-    print("3. Starting automatic parameter search (Grid Search)...")
+    def predict(self, X):
+        return self.model.predict(X)
+
+
+def run_experiment_pipeline(X_train, y_train, X_test, y_test):
+    print("\n=== Starting Evaluation & Optimization Pipeline ===")
+
+    base_model = CustomNBWrapper()
+
     param_grid = {
-        'C': [0.1, 1, 10],
-        'solver': ['liblinear', 'lbfgs']
+        'alpha': [0.1, 0.5, 1.0, 2.0, 5.0]
     }
-#cross validation - split the training data 5 times and tries every combination and picks the winner based on f1-macro score
-    grid_search = GridSearchCV(estimator=model, param_grid=param_grid, cv=5, scoring='f1_macro')
-    grid_search.fit(X_train_smote, y_train_smote)
+
+    grid_search = GridSearchCV(estimator=base_model, param_grid=param_grid, cv=5, scoring='f1_macro')
+    grid_search.fit(X_train, y_train)
 
     print("\n[+] Training completed! Best parameters found:")
     print(grid_search.best_params_)
 
-    print("\n[+] Generating Experiment Results Table...")
     results_df = pd.DataFrame(grid_search.cv_results_)
-    display_columns = ['param_C', 'param_solver', 'mean_test_score', 'rank_test_score']
-    clean_results = results_df[display_columns].sort_values(by='rank_test_score')
+    clean_results = results_df[['param_alpha', 'mean_test_score', 'rank_test_score']].sort_values(by='rank_test_score')
+    print("\n[+] Experiment Results Table:")
     print(clean_results.to_string(index=False))
 
-    print("\n4. Testing the best model on Test data...")
     best_model = grid_search.best_estimator_
     y_pred = best_model.predict(X_test)
-#In imbalanced data, accuracy is a lie The F1-score looks at both Precision and Recall, making it much more honest.
+
     f1 = f1_score(y_test, y_pred, average='macro')
 
     print("\n--- Final Results ---")
@@ -51,14 +52,32 @@ def run_experiment_pipeline():
     print("\nFull Classification Report:")
     print(classification_report(y_test, y_pred))
 
-    print("\n[+] Generating SHAP Explainability Plot...")
-    explainer = shap.Explainer(best_model, X_train_smote)
-    shap_values = explainer(X_test)
+    print("\n[+] Generating Custom Model Explainability Plot...")
 
-    shap.summary_plot(shap_values, X_test, show=False)
+    nb_model = best_model.model
+    pos_words = nb_model.pos_word_counts
+    neg_words = nb_model.neg_word_counts
+
+    word_scores = {}
+    all_words = set(list(pos_words.keys()) + list(neg_words.keys()))
+    for word in all_words:
+        p_count = pos_words.get(word, 0)
+        n_count = neg_words.get(word, 0)
+        if p_count + n_count > 500:
+            word_scores[word] = p_count / (p_count + n_count)
+
+    sorted_words = sorted(word_scores.items(), key=lambda x: x[1])
+    top_neg = sorted_words[:10]
+    top_pos = sorted_words[-10:]
+
+    words = [w[0] for w in top_neg] + [w[0] for w in top_pos]
+    scores = [w[1] for w in top_neg] + [w[1] for w in top_pos]
+
+    plt.figure(figsize=(10, 6))
+    colors = ['red' if s < 0.5 else 'blue' for s in scores]
+    plt.barh(words, scores, color=colors)
+    plt.axvline(0.5, color='black', linestyle='--')
+    plt.title("Top Words Driving Sentiment (Custom Explainability)")
+    plt.xlabel("Sentiment Ratio (0 = Negative, 1 = Positive)")
     plt.tight_layout()
     plt.show()
-
-
-if __name__ == "__main__":
-    run_experiment_pipeline()
