@@ -5,14 +5,23 @@ from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import f1_score, classification_report
 import shap
 import matplotlib.pyplot as plt
+from imblearn.over_sampling import SMOTE
 
 
 def run_experiment_pipeline():
-    print("1. Loading data...")
-    X, y = make_classification(n_samples=1000, n_features=20, random_state=42)
+    print("1. Loading imbalanced data...")
+    X, y = make_classification(n_samples=1000, n_features=20, weights=[0.9, 0.1], random_state=42)
     X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
 
-    print("2. Defining temporary model...")
+    print(f"Original training targets shape: {pd.Series(y_train).value_counts().to_dict()}")
+
+    print("\n[+] BONUS: Applying SMOTE to balance the training data...")
+    smote = SMOTE(random_state=42)
+    X_train_smote, y_train_smote = smote.fit_resample(X_train, y_train)
+
+    print(f"Balanced training targets shape: {pd.Series(y_train_smote).value_counts().to_dict()}")
+
+    print("\n2. Defining temporary model...")
     model = LogisticRegression(max_iter=1000)
 
     print("3. Starting automatic parameter search (Grid Search)...")
@@ -22,12 +31,12 @@ def run_experiment_pipeline():
     }
 
     grid_search = GridSearchCV(estimator=model, param_grid=param_grid, cv=5, scoring='f1_macro')
-    grid_search.fit(X_train, y_train)
+    grid_search.fit(X_train_smote, y_train_smote)
 
     print("\n[+] Training completed! Best parameters found:")
     print(grid_search.best_params_)
 
-    print("\n[+] BONUS: Generating Experiment Results Table...")
+    print("\n[+] Generating Experiment Results Table...")
     results_df = pd.DataFrame(grid_search.cv_results_)
     display_columns = ['param_C', 'param_solver', 'mean_test_score', 'rank_test_score']
     clean_results = results_df[display_columns].sort_values(by='rank_test_score')
@@ -44,8 +53,8 @@ def run_experiment_pipeline():
     print("\nFull Classification Report:")
     print(classification_report(y_test, y_pred))
 
-    print("\n[+] BONUS: Generating SHAP Explainability Plot...")
-    explainer = shap.Explainer(best_model, X_train)
+    print("\n[+] Generating SHAP Explainability Plot...")
+    explainer = shap.Explainer(best_model, X_train_smote)
     shap_values = explainer(X_test)
 
     shap.summary_plot(shap_values, X_test, show=False)
