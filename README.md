@@ -87,7 +87,6 @@ The pipeline will print:
 
 ## Authors
 
-- [Amith Aphiloni](https://github.com/amithaphiloni)
+- [Amit Haphiloni](https://github.com/amithaphiloni)
 - [Ido Izraelov](https://github.com/idoizraelov)
-- [Itay Izraelov](https://github.com/itay-izraelov)
 - [Arik Moshav](https://github.com/ArikMoshav)
